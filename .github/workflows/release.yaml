@@ -57,16 +57,20 @@ jobs:
       - name: Setup QEMU
         uses: docker/setup-qemu-action@v3
 
-      - name: Run GoReleaser
+      - name: Install GoReleaser
         uses: goreleaser/goreleaser-action@v6
         with:
           version: "~> v2"
-          args: release --clean
+          install-only: true
+
+      - name: Install Doppler CLI
+        uses: dopplerhq/cli-action@v3
+
+      - name: Run GoReleaser (Homebrew tap token via Doppler)
+        run: doppler run -- goreleaser release --clean
         env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # goreleaser brews reads .Env.HOMEBREW_TAP_TOKEN; map it from the secret
-          # that is actually configured on this repo (HOMEBREW_TAP_GITHUB_TOKEN).
-          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
   # ForgeSeal pipeline reference (REQ-078) - now addressed by .github/workflows/assayward-gate.yml
   # Produces a signed provenance attestation for release artifacts.
