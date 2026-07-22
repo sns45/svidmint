@@ -86,7 +86,7 @@ brews:
     repository:
       owner: sns45
       name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     homepage: "https://github.com/sns45/svidmint"
     description: "SPIFFE compatible workload identity for serverless and edge environments"
     license: "Apache-2.0"
