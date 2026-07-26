@@ -4,9 +4,16 @@ name: Assayward Release Gate
 # svidmint mints its own publisher SVID, and assayward gates the release on `allow`.
 # Addresses REQ-078 (see release.yaml commented-out forgeseal block).
 
+# Triggered on the RELEASE WORKFLOW COMPLETING, not on `release: published`.
+# The release is created by GITHUB_TOKEN, and GitHub deliberately suppresses
+# events raised by that token so a workflow cannot trigger itself in a loop.
+# The side effect is that a `release: published` trigger never fires on the
+# normal release path: this gate had zero runs across every tagged release
+# before this change. Keying off workflow_run makes the gate actually run.
 on:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
   workflow_dispatch: {}
 
 permissions:
@@ -17,6 +24,8 @@ jobs:
   assayward-gate:
     name: Assayward Release Gate
     runs-on: ubuntu-latest
+    # A failed release has nothing worth gating.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     steps:
       # -----------------------------------------------------------------------
       # 1. Checkout, setup Go, build
