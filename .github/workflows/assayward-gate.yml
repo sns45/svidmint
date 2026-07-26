@@ -56,22 +56,21 @@ jobs:
           attest: 'true'
           vex-triage: 'true'
 
-      # Extract the SLSA statement subject digest so the OIDC audience and
-      # assayward `image` reference bind to the same artifact identity.
-      - name: Extract artifact digest
+      # The gated artifact must be the one the provenance actually attests, so
+      # that the OIDC audience and the assayward `image` reference bind to the
+      # same identity. This step used to parse slsa-provenance.json or
+      # slsa-statement.json, neither of which forgeseal writes (it writes
+      # sbom.cdx.json.intoto.jsonl over the dependency SBOM), so both jq reads
+      # failed and the step silently fell through to the literal
+      # "sha256:unknown". assayward then answered SUBJECT_DIGEST_MISMATCH and
+      # every downstream check reported its evidence missing. Hash the attested
+      # subject instead. (Never caught before because this workflow's trigger
+      # meant it never ran.)
+      - name: Compute attested subject digest
         id: digest
         run: |
-          # forgeseal writes a SLSA provenance statement; parse its subject digest.
-          DIGEST=$(jq -r '
-            if .subject then
-              .subject[0].digest | to_entries | map("\(.key):\(.value)") | first
-            else
-              .predicate.subject[0].digest | to_entries | map("\(.key):\(.value)") | first
-            end
-          ' ./forgeseal-output/slsa-provenance.json 2>/dev/null \
-            || jq -r '.subject[0].digest | to_entries | map("\(.key):\(.value)") | first' \
-                   ./forgeseal-output/slsa-statement.json 2>/dev/null \
-            || echo "sha256:unknown")
+          test -f ./forgeseal-output/sbom.cdx.json
+          DIGEST="sha256:$(sha256sum ./forgeseal-output/sbom.cdx.json | awk '{print $1}')"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "Artifact digest: $DIGEST"
 
