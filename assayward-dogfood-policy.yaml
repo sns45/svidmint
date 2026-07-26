@@ -1,28 +1,41 @@
 # Assayward release-gate policy for svidmint dogfood.
-# Gates every published release: forgeseal signature required, SLSA level 3,
-# VEX-triaged vulnerabilities, SBOM present, publisher identity from svidmint's
-# own SPIFFE trust domain.
+# Gates every release: forgeseal signature required, SLSA level 3, VEX-triaged
+# vulnerabilities, SBOM present, and a publisher identity from svidmint's own
+# SPIFFE trust domain (the gate stands up a svidmint CA and mints that SVID
+# in-job, so this repo really does gate itself on its own identity).
+#
+# The envelope (apiVersion, kind, metadata, spec) is required: assayward parses
+# a TrustPolicy document, not a bare map of checks. The earlier envelope-less
+# form of this file never parsed; it was never caught because the gate workflow
+# itself never ran (its release trigger could not fire).
+apiVersion: assayward.dev/v1alpha1
+kind: TrustPolicy
+metadata:
+  name: svidmint-dogfood
+  version: v0.1.0
+spec:
+  mode: enforce
 
-signature:
-  required: true
-  keyless:
-    identityPattern: "https://forgeseal.dev/*"
-  rekor:
-    required: false
+  signature:
+    required: true
+    keyless:
+      issuer: "https://token.actions.githubusercontent.com"
+      identityPattern: "https://github.com/sns45/svidmint/*"
+    rekor:
+      required: false
 
-slsa:
-  minLevel: 3
-  allowedBuilders:
-    - "https://forgeseal.dev/*"
-    - "https://github.com/sns45/*"
+  slsa:
+    minLevel: 3
+    allowedBuilders:
+      - "https://github.com/sns45/*"
 
-vex:
-  maxUnmitigatedSeverity: high
+  vex:
+    maxUnmitigatedSeverity: high
 
-sbom:
-  required: true
+  sbom:
+    required: true
 
-identity:
-  required: true
-  trustDomain: "spiffe://ci.svidmint.dev"
-  idPattern: "spiffe://ci.svidmint.dev/github-actions/*"
+  identity:
+    required: true
+    trustDomain: "spiffe://ci.svidmint.dev"
+    idPattern: "spiffe://ci.svidmint.dev/github-actions/*"
