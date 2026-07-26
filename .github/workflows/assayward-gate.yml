@@ -55,6 +55,11 @@ jobs:
           sign: 'true'
           attest: 'true'
           vex-triage: 'true'
+          # Keyless, so forgeseal writes a Sigstore bundle beside the
+          # provenance. assayward's --forgeseal-output adapter discovers the
+          # SLSA provenance from exactly that bundle; a keyed run writes none,
+          # so the gate found no provenance and reported every check missing.
+          keyed: 'false'
 
       # The gated artifact must be the one the provenance actually attests, so
       # that the OIDC audience and the assayward `image` reference bind to the
@@ -197,7 +202,6 @@ jobs:
         with:
           forgeseal-output: ./forgeseal-output
           image: svidmint-artifact@${{ steps.digest.outputs.digest }}
-          signature-ca: ./forgeseal-output/forgeseal-signing-ca.crt
           svid: ./svid.jwt
           spiffe-bundle: ci.svidmint.dev=./jwks.json
           policy-file: ./assayward-dogfood-policy.yaml
